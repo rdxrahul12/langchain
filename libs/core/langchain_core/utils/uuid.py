@@ -6,6 +6,7 @@ for tracing and similar operations.
 
 from __future__ import annotations
 
+import inspect
 import typing
 from uuid import UUID
 
@@ -13,6 +14,13 @@ from uuid_utils.compat import uuid7 as _uuid_utils_uuid7
 
 if typing.TYPE_CHECKING:
     from uuid import UUID
+
+# uuid-utils 1.0+ replaced the ``timestamp``/``nanos`` keyword arguments with a
+# single ``nanoseconds`` argument. Detect which API is available so both 0.x and
+# 1.x releases keep working.
+_UUID_UTILS_ACCEPTS_NANOSECONDS = "nanoseconds" in inspect.signature(
+    _uuid_utils_uuid7
+).parameters
 
 _NANOS_PER_SECOND: typing.Final = 1_000_000_000
 
@@ -50,6 +58,8 @@ def uuid7(nanoseconds: int | None = None) -> UUID:
     # For now, just delegate to the uuid_utils implementation
     if nanoseconds is None:
         return _uuid_utils_uuid7()
+    if _UUID_UTILS_ACCEPTS_NANOSECONDS:
+        return _uuid_utils_uuid7(nanoseconds=nanoseconds)
     seconds, nanos = _to_timestamp_and_nanos(nanoseconds)
     return _uuid_utils_uuid7(timestamp=seconds, nanos=nanos)
 
